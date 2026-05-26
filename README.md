@@ -1,54 +1,58 @@
-# University Combinatorial Optimization
+# Vertex Cover Approximation
 
-This repository collects my university work from a combinatorial optimization course and turns the original lab folders into a branch-based learning showcase. The course focused on how hard optimization problems are modeled, why some problems are not efficiently solvable exactly, and how approximation or scheduling algorithms can still give useful answers.
+This project implements the classic 2-approximation algorithm for the unweighted vertex cover problem. It is a good first example of how optimization changes when an exact answer is too expensive: instead of always finding the smallest possible cover, we find a cover that is guaranteed to be no more than twice as large as optimal.
 
-The original `oryginal/` directory is kept locally as raw reference material and is intentionally ignored by Git. Each polished project lives on its own branch as a standalone Python project with documentation, examples, and tests.
+## What You Learn
 
-## What This Repository Teaches
+- What a vertex cover is and why it matters.
+- Why vertex cover is a difficult optimization problem in general.
+- How a greedy maximal matching leads to a simple approximation algorithm.
+- What an approximation ratio means.
+- How to test an approximation algorithm with small exact examples.
 
-The labs move from graph basics to approximation algorithms and scheduling:
+## Important Concepts
 
-1. Detecting triangles in undirected graphs with adjacency matrices.
-2. Building a 2-approximation for vertex cover from a maximal matching idea.
-3. Approximating Steiner trees by connecting terminals through shortest paths.
-4. Approximating metric traveling-salesman tours with Christofides' algorithm.
-5. Finding critical paths in project schedules with Activity-on-Arrow networks.
-6. Scheduling unit-time jobs on parallel machines with Hu's algorithm.
+A **vertex cover** is a set of vertices that touches every edge in a graph. If every road in a network has at least one selected endpoint, the selected endpoints form a vertex cover.
 
-## Projects
+An **optimal vertex cover** is the smallest possible cover. Finding it exactly is NP-hard, which means no known algorithm solves every input efficiently as the graph grows.
 
-| Branch | Project | Focus |
-| --- | --- | --- |
-| [`01-triangle-cycle-detection`](../../tree/01-triangle-cycle-detection) | Triangle Cycle Detection | Adjacency matrices, graph validation, triangle detection by search and matrix powers |
-| [`02-vertex-cover-approximation`](../../tree/02-vertex-cover-approximation) | Vertex Cover Approximation | NP-hardness intuition, vertex covers, matchings, 2-approximation guarantees |
-| [`03-steiner-tree-approximation`](../../tree/03-steiner-tree-approximation) | Steiner Tree Approximation | Terminals, shortest paths, metric closure, MST expansion, pruning |
-| [`04-christofides-tsp`](../../tree/04-christofides-tsp) | Christofides TSP | Metric TSP, MSTs, odd-degree vertices, perfect matching, Euler tours, shortcutting |
-| [`05-critical-path-aoa`](../../tree/05-critical-path-aoa) | Critical Path and AoA | DAG schedules, early and late times, slack, dummy activities, project duration |
-| [`06-hu-tree-scheduling`](../../tree/06-hu-tree-scheduling) | Hu Tree Scheduling | Parallel-machine scheduling, unit jobs, in-trees/out-trees, height labels |
+A **matching** is a set of edges that do not share endpoints. A **maximal matching** is a matching where no more edges can be added without reusing a vertex. It does not have to be the largest matching; it only has to be impossible to extend greedily.
+
+The **2-approximation** works by taking both endpoints of every edge in a maximal matching. Every matched edge needs at least one endpoint in any valid cover, so the optimal cover has size at least the number of matched edges. This algorithm picks exactly two endpoints per matched edge, which gives the bound.
+
+An **approximation ratio** compares an algorithm's answer with the optimal answer. For a minimization problem, a 2-approximation means:
+
+```text
+algorithm_cost <= 2 * optimal_cost
+```
 
 ## Repository Layout
 
-The `main` branch is intentionally small. It acts as a table of contents for the course. To inspect or run a project, switch to one of the project branches:
+```text
+src/vertex_cover/   Reusable approximation code
+tests/              Unit tests and exact checks on small graphs
+examples/demo.py    Small runnable example
+```
+
+## Run It
 
 ```powershell
-git switch 04-christofides-tsp
 python -m pip install -e ".[dev]"
 python -m pytest
 python examples/demo.py
 ```
 
-Each project branch contains:
+## Example
 
-- `src/` package code with the reusable implementation.
-- `tests/` automated tests for the main behavior and edge cases.
-- `examples/` small runnable examples.
-- `README.md` explaining the topic, learning goals, concepts, and commands.
-- `pyproject.toml` with project metadata and test tooling.
+```python
+from vertex_cover import approximate_vertex_cover, is_vertex_cover
 
-## Why Branches
+edges = [("A", "B"), ("A", "C"), ("B", "C"), ("C", "D")]
+cover = approximate_vertex_cover(edges)
 
-These labs are separate optimization topics rather than one application. Keeping each project on its own branch makes every lab easy to browse as a complete mini-repository while keeping this `main` branch readable as the course index.
+assert is_vertex_cover(edges, cover)
+```
 
-## Public Profile Note
+## Implementation Notes
 
-This is educational code, not a production optimization library. The goal is to make the algorithms understandable, tested, and easy to discuss. Approximation algorithms are presented with their assumptions because their guarantees only hold when the required graph or scheduling conditions are satisfied.
+The main implementation uses plain Python edges like `("A", "B")`, so the idea is visible without requiring NetworkX. The branch also includes `brute_force_min_vertex_cover`, but that helper is intentionally exponential and should only be used for small tests or teaching examples.
