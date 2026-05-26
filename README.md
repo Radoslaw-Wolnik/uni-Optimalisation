@@ -1,54 +1,90 @@
-# University Combinatorial Optimization
+# Hu Tree Scheduling
 
-This repository collects my university work from a combinatorial optimization course and turns the original lab folders into a branch-based learning showcase. The course focused on how hard optimization problems are modeled, why some problems are not efficiently solvable exactly, and how approximation or scheduling algorithms can still give useful answers.
+This project implements Hu's algorithm for scheduling unit-time jobs with tree-shaped precedence constraints on identical parallel machines.
 
-The original `oryginal/` directory is kept locally as raw reference material and is intentionally ignored by Git. Each polished project lives on its own branch as a standalone Python project with documentation, examples, and tests.
+The original lab focused on `P|p_j=1, in-tree|C_max`: every job takes one time unit, jobs have precedence constraints, and the goal is to minimize the finishing time of the whole schedule. This cleaned version supports both in-tree and out-tree input direction by normalizing edges into standard `dependency -> task` form before scheduling.
 
-## What This Repository Teaches
+## What You Learn
 
-The labs move from graph basics to approximation algorithms and scheduling:
+- How precedence constraints limit parallel scheduling.
+- What `P|p_j=1, in-tree|C_max` means in scheduling notation.
+- Why tree-shaped precedence graphs are easier than arbitrary precedence graphs.
+- How Hu's height labels prioritize jobs.
+- How to validate tree and forest inputs before scheduling.
+- How multiple machines reduce makespan when enough jobs are ready.
 
-1. Detecting triangles in undirected graphs with adjacency matrices.
-2. Building a 2-approximation for vertex cover from a maximal matching idea.
-3. Approximating Steiner trees by connecting terminals through shortest paths.
-4. Approximating metric traveling-salesman tours with Christofides' algorithm.
-5. Finding critical paths in project schedules with Activity-on-Arrow networks.
-6. Scheduling unit-time jobs on parallel machines with Hu's algorithm.
+## Important Concepts
 
-## Projects
+A **job** is one unit of work. In this project every job has duration `1`.
 
-| Branch | Project | Focus |
-| --- | --- | --- |
-| [`01-triangle-cycle-detection`](../../tree/01-triangle-cycle-detection) | Triangle Cycle Detection | Adjacency matrices, graph validation, triangle detection by search and matrix powers |
-| [`02-vertex-cover-approximation`](../../tree/02-vertex-cover-approximation) | Vertex Cover Approximation | NP-hardness intuition, vertex covers, matchings, 2-approximation guarantees |
-| [`03-steiner-tree-approximation`](../../tree/03-steiner-tree-approximation) | Steiner Tree Approximation | Terminals, shortest paths, metric closure, MST expansion, pruning |
-| [`04-christofides-tsp`](../../tree/04-christofides-tsp) | Christofides TSP | Metric TSP, MSTs, odd-degree vertices, perfect matching, Euler tours, shortcutting |
-| [`05-critical-path-aoa`](../../tree/05-critical-path-aoa) | Critical Path and AoA | DAG schedules, early and late times, slack, dummy activities, project duration |
-| [`06-hu-tree-scheduling`](../../tree/06-hu-tree-scheduling) | Hu Tree Scheduling | Parallel-machine scheduling, unit jobs, in-trees/out-trees, height labels |
+A **precedence constraint** says one job must finish before another can start. In standard form, an edge `A -> B` means `A` is a dependency of `B`.
+
+`P|p_j=1, in-tree|C_max` is scheduling notation:
+
+- `P` means identical parallel machines.
+- `p_j=1` means every job has processing time one.
+- `in-tree` describes the shape of the precedence graph.
+- `C_max` is the makespan, or the final completion time.
+
+A **forest** is a collection of trees. This branch accepts forest-shaped precedence graphs, so separate trees can be scheduled together.
+
+A **height label** is the length of the longest remaining chain below a job. Hu's rule schedules ready jobs with the largest labels first, because delaying them is more likely to delay the final makespan.
+
+A **ready job** is a job whose predecessors have all completed.
 
 ## Repository Layout
 
-The `main` branch is intentionally small. It acts as a table of contents for the course. To inspect or run a project, switch to one of the project branches:
+```text
+src/hu_scheduling/   Direction normalization, validation, labels, and scheduling
+tests/               Tree, forest, priority, and validation tests
+examples/demo.py     Small runnable example
+```
+
+## Run It
 
 ```powershell
-git switch 04-christofides-tsp
 python -m pip install -e ".[dev]"
 python -m pytest
 python examples/demo.py
 ```
 
-Each project branch contains:
+## Example
 
-- `src/` package code with the reusable implementation.
-- `tests/` automated tests for the main behavior and edge cases.
-- `examples/` small runnable examples.
-- `README.md` explaining the topic, learning goals, concepts, and commands.
-- `pyproject.toml` with project metadata and test tooling.
+```python
+from hu_scheduling import graph_from_edges, hu_schedule
 
-## Why Branches
+graph = graph_from_edges(
+    [("A", "B"), ("A", "C"), ("B", "D"), ("C", "E")],
+    direction="out",
+)
 
-These labs are separate optimization topics rather than one application. Keeping each project on its own branch makes every lab easy to browse as a complete mini-repository while keeping this `main` branch readable as the course index.
+schedule = hu_schedule(graph, machines=2)
+assert schedule.makespan == 3
+```
 
-## Public Profile Note
+## Direction Handling
 
-This is educational code, not a production optimization library. The goal is to make the algorithms understandable, tested, and easy to discuss. Approximation algorithms are presented with their assumptions because their guarantees only hold when the required graph or scheduling conditions are satisfied.
+Use `direction="out"` when each input edge already means:
+
+```text
+dependency -> task
+```
+
+Use `direction="in"` when each input edge means:
+
+```text
+task -> dependency
+```
+
+The implementation reverses `in` edges before scheduling, so the algorithm always works with one clear internal meaning.
+
+## Implementation Notes
+
+The implementation is dependency-free and uses plain dictionaries and sets instead of NetworkX. Validation checks that the normalized precedence graph is acyclic and that, if edge directions are ignored, every connected component is a tree.
+
+At each time slot, the scheduler:
+
+1. Finds all ready unscheduled jobs.
+2. Sorts them by descending height label.
+3. Runs up to `m` jobs for one time unit.
+4. Repeats until every job is scheduled.
