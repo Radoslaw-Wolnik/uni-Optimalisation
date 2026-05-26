@@ -1,54 +1,61 @@
-# University Combinatorial Optimization
+# Triangle Cycle Detection
 
-This repository collects my university work from a combinatorial optimization course and turns the original lab folders into a branch-based learning showcase. The course focused on how hard optimization problems are modeled, why some problems are not efficiently solvable exactly, and how approximation or scheduling algorithms can still give useful answers.
+This project studies a small but useful graph question: does an undirected graph contain a triangle? A triangle is a cycle of length three, meaning three vertices are all connected to each other.
 
-The original `oryginal/` directory is kept locally as raw reference material and is intentionally ignored by Git. Each polished project lives on its own branch as a standalone Python project with documentation, examples, and tests.
+The original lab compared a direct search through the adjacency matrix with a matrix-multiplication idea. This cleaned version keeps both approaches, adds validation, and makes the behavior testable.
 
-## What This Repository Teaches
+## What You Learn
 
-The labs move from graph basics to approximation algorithms and scheduling:
+- How an undirected graph can be represented as an adjacency matrix.
+- What a simple cycle is and why a triangle is the smallest possible cycle in a simple graph.
+- How brute-force search checks triples of vertices.
+- How the square of an adjacency matrix counts two-edge walks.
+- Why input validation matters before running graph algorithms.
 
-1. Detecting triangles in undirected graphs with adjacency matrices.
-2. Building a 2-approximation for vertex cover from a maximal matching idea.
-3. Approximating Steiner trees by connecting terminals through shortest paths.
-4. Approximating metric traveling-salesman tours with Christofides' algorithm.
-5. Finding critical paths in project schedules with Activity-on-Arrow networks.
-6. Scheduling unit-time jobs on parallel machines with Hu's algorithm.
+## Important Concepts
 
-## Projects
+An **adjacency matrix** is a table where `matrix[u][v]` is `1` when vertices `u` and `v` share an edge, and `0` otherwise. For an undirected graph, the matrix must be symmetric because edge `u-v` is the same as edge `v-u`.
 
-| Branch | Project | Focus |
-| --- | --- | --- |
-| [`01-triangle-cycle-detection`](../../tree/01-triangle-cycle-detection) | Triangle Cycle Detection | Adjacency matrices, graph validation, triangle detection by search and matrix powers |
-| [`02-vertex-cover-approximation`](../../tree/02-vertex-cover-approximation) | Vertex Cover Approximation | NP-hardness intuition, vertex covers, matchings, 2-approximation guarantees |
-| [`03-steiner-tree-approximation`](../../tree/03-steiner-tree-approximation) | Steiner Tree Approximation | Terminals, shortest paths, metric closure, MST expansion, pruning |
-| [`04-christofides-tsp`](../../tree/04-christofides-tsp) | Christofides TSP | Metric TSP, MSTs, odd-degree vertices, perfect matching, Euler tours, shortcutting |
-| [`05-critical-path-aoa`](../../tree/05-critical-path-aoa) | Critical Path and AoA | DAG schedules, early and late times, slack, dummy activities, project duration |
-| [`06-hu-tree-scheduling`](../../tree/06-hu-tree-scheduling) | Hu Tree Scheduling | Parallel-machine scheduling, unit jobs, in-trees/out-trees, height labels |
+A **simple graph** has no self-loops and no duplicate edges. In the matrix, that means the diagonal must contain only zeroes.
+
+A **triangle** is a group of three vertices where every pair is connected. If the vertices are `A`, `B`, and `C`, the graph contains edges `A-B`, `B-C`, and `A-C`.
+
+A **matrix square** `A^2` has a nice graph meaning: entry `(u, v)` counts how many paths of length two go from `u` to `v`. If `u` and `v` are also directly connected, then the middle vertex from one of those two-edge paths completes a triangle.
 
 ## Repository Layout
 
-The `main` branch is intentionally small. It acts as a table of contents for the course. To inspect or run a project, switch to one of the project branches:
+```text
+src/triangle_cycles/   Reusable triangle-detection code
+tests/                 Automated behavior and validation tests
+examples/demo.py       Small runnable example
+sample-data/           Text adjacency matrices for manual experiments
+```
+
+## Run It
 
 ```powershell
-git switch 04-christofides-tsp
 python -m pip install -e ".[dev]"
 python -m pytest
 python examples/demo.py
 ```
 
-Each project branch contains:
+## Example
 
-- `src/` package code with the reusable implementation.
-- `tests/` automated tests for the main behavior and edge cases.
-- `examples/` small runnable examples.
-- `README.md` explaining the topic, learning goals, concepts, and commands.
-- `pyproject.toml` with project metadata and test tooling.
+```python
+from triangle_cycles import find_triangle_naive, has_triangle_by_matrix_power
 
-## Why Branches
+graph = [
+    [0, 1, 1],
+    [1, 0, 1],
+    [1, 1, 0],
+]
 
-These labs are separate optimization topics rather than one application. Keeping each project on its own branch makes every lab easy to browse as a complete mini-repository while keeping this `main` branch readable as the course index.
+assert find_triangle_naive(graph) == (0, 1, 2)
+assert has_triangle_by_matrix_power(graph) is True
+```
 
-## Public Profile Note
+## Implementation Notes
 
-This is educational code, not a production optimization library. The goal is to make the algorithms understandable, tested, and easy to discuss. Approximation algorithms are presented with their assumptions because their guarantees only hold when the required graph or scheduling conditions are satisfied.
+`find_triangle_naive` checks every ordered triple only once by using `i < j < k`. That keeps the result readable and avoids reporting the same triangle in multiple rotations.
+
+`has_triangle_by_matrix_power` uses plain Python matrix multiplication instead of NumPy. The algorithm is still `O(n^3)`, but the branch stays dependency-light and easier to inspect line by line.
