@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "steiner-tree-approximation"
+version = "0.1.0"
+description = "Educational 2-approximation algorithm for the graph Steiner tree problem."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Radoslaw Wolnik" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
