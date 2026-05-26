@@ -1,54 +1,74 @@
-# University Combinatorial Optimization
+# Steiner Tree Approximation
 
-This repository collects my university work from a combinatorial optimization course and turns the original lab folders into a branch-based learning showcase. The course focused on how hard optimization problems are modeled, why some problems are not efficiently solvable exactly, and how approximation or scheduling algorithms can still give useful answers.
+This project implements a 2-approximation workflow for the graph Steiner tree problem. A Steiner tree connects a required set of terminal vertices as cheaply as possible, while allowing extra non-terminal vertices when they make the connection cheaper.
 
-The original `oryginal/` directory is kept locally as raw reference material and is intentionally ignored by Git. Each polished project lives on its own branch as a standalone Python project with documentation, examples, and tests.
+This is a classic network-design problem: terminals can be cities, routers, or important points in a circuit, and Steiner vertices are intermediate connection points.
 
-## What This Repository Teaches
+## What You Learn
 
-The labs move from graph basics to approximation algorithms and scheduling:
+- Why the Steiner tree problem is harder than a normal minimum spanning tree.
+- How shortest paths turn the original graph into a complete graph on terminals.
+- How a minimum spanning tree on the terminal graph chooses the main connections.
+- How the terminal MST is expanded back into real graph paths.
+- Why approximation algorithms are useful when exact optimization is expensive.
 
-1. Detecting triangles in undirected graphs with adjacency matrices.
-2. Building a 2-approximation for vertex cover from a maximal matching idea.
-3. Approximating Steiner trees by connecting terminals through shortest paths.
-4. Approximating metric traveling-salesman tours with Christofides' algorithm.
-5. Finding critical paths in project schedules with Activity-on-Arrow networks.
-6. Scheduling unit-time jobs on parallel machines with Hu's algorithm.
+## Important Concepts
 
-## Projects
+A **terminal** is a vertex that must appear in the final connected structure.
 
-| Branch | Project | Focus |
-| --- | --- | --- |
-| [`01-triangle-cycle-detection`](../../tree/01-triangle-cycle-detection) | Triangle Cycle Detection | Adjacency matrices, graph validation, triangle detection by search and matrix powers |
-| [`02-vertex-cover-approximation`](../../tree/02-vertex-cover-approximation) | Vertex Cover Approximation | NP-hardness intuition, vertex covers, matchings, 2-approximation guarantees |
-| [`03-steiner-tree-approximation`](../../tree/03-steiner-tree-approximation) | Steiner Tree Approximation | Terminals, shortest paths, metric closure, MST expansion, pruning |
-| [`04-christofides-tsp`](../../tree/04-christofides-tsp) | Christofides TSP | Metric TSP, MSTs, odd-degree vertices, perfect matching, Euler tours, shortcutting |
-| [`05-critical-path-aoa`](../../tree/05-critical-path-aoa) | Critical Path and AoA | DAG schedules, early and late times, slack, dummy activities, project duration |
-| [`06-hu-tree-scheduling`](../../tree/06-hu-tree-scheduling) | Hu Tree Scheduling | Parallel-machine scheduling, unit jobs, in-trees/out-trees, height labels |
+A **Steiner vertex** is an optional vertex. It is not required by the input, but the algorithm may use it to connect terminals more cheaply.
+
+A **Steiner tree** is a connected, acyclic subgraph that includes all terminals and may include extra Steiner vertices.
+
+A **shortest path** is the cheapest route between two vertices. This project uses Dijkstra's algorithm, so edge weights must be non-negative.
+
+The **metric closure** is a complete graph on only the terminals. Each terminal pair receives an edge whose weight is the shortest-path distance between those terminals in the original graph.
+
+A **minimum spanning tree** connects all vertices in a graph with minimum total edge cost. In this approximation, the MST is first found on the terminal metric closure, then expanded back into original graph paths.
 
 ## Repository Layout
 
-The `main` branch is intentionally small. It acts as a table of contents for the course. To inspect or run a project, switch to one of the project branches:
+```text
+src/steiner_tree/   Dijkstra, metric closure, MST, and approximation code
+tests/              Unit tests for paths, MSTs, validation, and the final tree
+examples/demo.py    Small runnable example
+```
+
+## Run It
 
 ```powershell
-git switch 04-christofides-tsp
 python -m pip install -e ".[dev]"
 python -m pytest
 python examples/demo.py
 ```
 
-Each project branch contains:
+## Example
 
-- `src/` package code with the reusable implementation.
-- `tests/` automated tests for the main behavior and edge cases.
-- `examples/` small runnable examples.
-- `README.md` explaining the topic, learning goals, concepts, and commands.
-- `pyproject.toml` with project metadata and test tooling.
+```python
+from steiner_tree import approximate_steiner_tree, build_graph
 
-## Why Branches
+graph = build_graph([
+    ("A", "B", 2),
+    ("A", "D", 1),
+    ("B", "C", 3),
+    ("D", "E", 3),
+    ("C", "E", 5),
+])
 
-These labs are separate optimization topics rather than one application. Keeping each project on its own branch makes every lab easy to browse as a complete mini-repository while keeping this `main` branch readable as the course index.
+result = approximate_steiner_tree(graph, terminals=["A", "C", "E"])
+print(result.edges, result.cost)
+```
 
-## Public Profile Note
+## Implementation Notes
 
-This is educational code, not a production optimization library. The goal is to make the algorithms understandable, tested, and easy to discuss. Approximation algorithms are presented with their assumptions because their guarantees only hold when the required graph or scheduling conditions are satisfied.
+The original lab used adjacency matrices. This branch uses an adjacency-dictionary graph because it makes sparse weighted graphs easier to read and avoids carrying many zero entries.
+
+The final implementation follows the teaching version of the KMB idea:
+
+1. Compute shortest paths between terminals.
+2. Build the metric closure on terminals.
+3. Find an MST of the closure.
+4. Expand closure edges back into original shortest paths.
+5. Run an MST on the expanded subgraph and prune non-terminal leaves.
+
+The exact Steiner tree problem is NP-hard, so this branch focuses on a clear approximation workflow rather than exhaustive search.
